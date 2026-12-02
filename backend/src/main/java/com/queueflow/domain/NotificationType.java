@@ -1,0 +1,3 @@
+package com.queueflow.domain;
+
+public enum NotificationType { STAGE_ACTIVATED, CALLED, RECALLED, TRANSFERRED, NO_SHOW, JOURNEY_COMPLETED, JOURNEY_CANCELLED, INFO }
