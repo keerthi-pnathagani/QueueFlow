@@ -41,7 +41,8 @@ public class AnalyticsService {
         List<Journey> js = journeys.findByCreatedAtGreaterThanEqualAndCreatedAtLessThan(start, end);
         List<JourneyStage> ss = stages.findQueuedBetween(start, end);
         List<JourneyStage> called = ss.stream().filter(s -> s.getCalledAt() != null).toList();
-        List<JourneyStage> served = ss.stream().filter(s -> s.getStatus() == StageStatus.COMPLETED && s.getStartedAt() != null).toList();
+        List<JourneyStage> served = ss.stream()
+                .filter(s -> s.getStatus() == StageStatus.COMPLETED && s.getStartedAt() != null).toList();
 
         long total = js.size();
         long completed = count(js, j -> j.getStatus() == JourneyStatus.COMPLETED);
@@ -59,7 +60,8 @@ public class AnalyticsService {
                 count(js, j -> j.getChannel() == JourneyChannel.ONLINE));
 
         // daily trend
-        Map<LocalDate, List<Journey>> jByDay = js.stream().collect(Collectors.groupingBy(j -> j.getCreatedAt().toLocalDate()));
+        Map<LocalDate, List<Journey>> jByDay = js.stream()
+                .collect(Collectors.groupingBy(j -> j.getCreatedAt().toLocalDate()));
         Map<LocalDate, List<JourneyStage>> calledByDay = called.stream()
                 .collect(Collectors.groupingBy(s -> s.getQueuedAt().toLocalDate()));
         List<DailyPoint> daily = new ArrayList<>();
@@ -86,7 +88,8 @@ public class AnalyticsService {
                     Department d = e.getKey();
                     List<JourneyStage> l = e.getValue();
                     List<JourneyStage> c = l.stream().filter(s -> s.getCalledAt() != null).toList();
-                    List<JourneyStage> done = l.stream().filter(s -> s.getStatus() == StageStatus.COMPLETED && s.getStartedAt() != null).toList();
+                    List<JourneyStage> done = l.stream()
+                            .filter(s -> s.getStatus() == StageStatus.COMPLETED && s.getStartedAt() != null).toList();
                     return new DepartmentPerformance(d.getId(), d.getCode(), d.getName(), done.size(),
                             avg(c, AnalyticsService::waitMinutes),
                             c.stream().mapToLong(s -> (long) waitMinutes(s)).max().orElse(0),
@@ -101,17 +104,18 @@ public class AnalyticsService {
         List<CounterPerformance> counterPerf = served.stream().filter(s -> s.getCounter() != null)
                 .collect(Collectors.groupingBy(JourneyStage::getCounter))
                 .entrySet().stream().map(e -> new CounterPerformance(e.getKey().getId(), e.getKey().getName(),
-                        e.getValue().getFirst().getDepartment().getName(), e.getValue().size(),
+                        e.getValue().get(0).getDepartment().getName(), e.getValue().size(),
                         avg(e.getValue(), AnalyticsService::serviceMinutes),
                         Math.round(e.getValue().stream().mapToDouble(AnalyticsService::serviceMinutes).sum())))
-                .sorted(Comparator.comparing(CounterPerformance::departmentName).thenComparing(CounterPerformance::counterName))
+                .sorted(Comparator.comparing(CounterPerformance::departmentName)
+                        .thenComparing(CounterPerformance::counterName))
                 .toList();
 
         // per staff member
         List<StaffPerformance> staff = served.stream().filter(s -> s.getServedBy() != null)
                 .collect(Collectors.groupingBy(JourneyStage::getServedBy))
                 .entrySet().stream().map(e -> new StaffPerformance(e.getKey().getId(), e.getKey().getFullName(),
-                        e.getValue().getFirst().getDepartment().getName(), e.getValue().size(),
+                        e.getValue().get(0).getDepartment().getName(), e.getValue().size(),
                         avg(e.getValue(), AnalyticsService::serviceMinutes)))
                 .sorted(Comparator.comparingLong(StaffPerformance::served).reversed()).toList();
 
@@ -144,8 +148,10 @@ public class AnalyticsService {
                     csv(s.getServedBy() != null ? s.getServedBy().getFullName() : ""), s.getStatus().name(),
                     ts(s.getQueuedAt()), ts(s.getCalledAt()), ts(s.getStartedAt()), ts(s.getCompletedAt()),
                     s.getCalledAt() != null ? String.valueOf(Math.round(waitMinutes(s))) : "",
-                    s.getCompletedAt() != null && s.getStartedAt() != null ? String.valueOf(Math.round(serviceMinutes(s))) : ""))
-              .append('\n');
+                    s.getCompletedAt() != null && s.getStartedAt() != null
+                            ? String.valueOf(Math.round(serviceMinutes(s)))
+                            : ""))
+                    .append('\n');
         });
         return sb.toString();
     }
@@ -196,7 +202,8 @@ public class AnalyticsService {
     }
 
     private static String csv(String v) {
-        if (v == null) return "";
+        if (v == null)
+            return "";
         // neutralise spreadsheet formula injection and quote when needed
         String s = !v.isEmpty() && "=+-@".indexOf(v.charAt(0)) >= 0 ? "'" + v : v;
         return s.contains(",") || s.contains("\"") || s.contains("\n") ? "\"" + s.replace("\"", "\"\"") + "\"" : s;

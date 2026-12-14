@@ -3,3 +3,10 @@
 .vscode/
 *.log
 .tools/
+
+# QueueFlow generated and local files
+backend/data/
+backend/effective-pom.xml
+backend/error-log.txt
+backend/src/main/resources/application-backup.yml
+frontend.zip

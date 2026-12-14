@@ -26,7 +26,7 @@ public record CurrentUser(Long id, String name, Role role, Long departmentId) {
 
     public static CurrentUser fromJwt(Jwt jwt) {
         List<String> roles = jwt.getClaimAsStringList("roles");
-        Role role = roles == null || roles.isEmpty() ? Role.CUSTOMER : Role.valueOf(roles.getFirst());
+        Role role = roles == null || roles.isEmpty() ? Role.CUSTOMER : Role.valueOf(roles.get(0));
         Object dept = jwt.getClaims().get("departmentId");
         Long departmentId = dept instanceof Number n ? n.longValue() : null;
         return new CurrentUser(Long.valueOf(jwt.getSubject()), jwt.getClaimAsString("name"), role, departmentId);

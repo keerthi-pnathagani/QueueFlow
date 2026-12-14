@@ -19,8 +19,10 @@ import java.time.LocalTime;
 import java.util.*;
 
 /**
- * Loads a realistic hospital setup (departments, services, counters, staff, workflows, customers) plus a week of
- * historical journeys so dashboards have data on first start. Runs only when the database has no users.
+ * Loads a realistic hospital setup (departments, services, counters, staff,
+ * workflows, customers) plus a week of
+ * historical journeys so dashboards have data on first start. Runs only when
+ * the database has no users.
  */
 @Component
 @Order(1)
@@ -48,9 +50,9 @@ public class DemoDataSeeder implements ApplicationRunner {
     private int historySeq;
 
     public DemoDataSeeder(AppProperties props, UserRepository users, DepartmentRepository departments,
-                          ServiceOfferingRepository services, ServiceCounterRepository counters,
-                          WorkflowRepository workflows, JourneyRepository journeys, PasswordEncoder encoder,
-                          PlatformTransactionManager txManager) {
+            ServiceOfferingRepository services, ServiceCounterRepository counters,
+            WorkflowRepository workflows, JourneyRepository journeys, PasswordEncoder encoder,
+            PlatformTransactionManager txManager) {
         this.props = props;
         this.users = users;
         this.departments = departments;
@@ -73,11 +75,14 @@ public class DemoDataSeeder implements ApplicationRunner {
         log.info("Demo data loaded. Sign in as admin@queueflow.local / Admin@123 (see README for all accounts).");
     }
 
-    // ------------------------------------------------------------------------------------------ master data
+    // ------------------------------------------------------------------------------------------
+    // master data
 
     private void seedMasterData() {
-        department("REG", "Registration & Front Desk", "Patient registration, check-in and enquiries", "Ground Floor, Block A");
-        department("OPD", "Outpatient Consultation", "General and specialist doctor consultations", "First Floor, Block A");
+        department("REG", "Registration & Front Desk", "Patient registration, check-in and enquiries",
+                "Ground Floor, Block A");
+        department("OPD", "Outpatient Consultation", "General and specialist doctor consultations",
+                "First Floor, Block A");
         department("LAB", "Laboratory", "Sample collection for pathology tests", "Ground Floor, Block B");
         department("RAD", "Radiology & Imaging", "X-Ray and ultrasound imaging", "Lower Ground, Block B");
         department("BIL", "Billing & Insurance", "Payments, invoices and insurance claims", "Ground Floor, Block A");
@@ -123,11 +128,13 @@ public class DemoDataSeeder implements ApplicationRunner {
         staff("BIL", staffHash, "Rohan Mehta", "Divya Pillai");
         staff("PHR", staffHash, "Farhan Ali", "Sneha Reddy");
 
-        customers.add(user("Demo Customer", "customer@queueflow.local", "+91 98000 00000", customerHash, Role.CUSTOMER, null));
-        String[] names = {"Aarav Patel", "Ishita Gupta", "Kabir Khan", "Sara Thomas", "Vivaan Joshi", "Ananya Bose",
-                "Reyansh Malhotra", "Diya Menon", "Aditya Kulkarni", "Myra Chatterjee", "Krishna Reddy", "Aisha Siddiqui",
+        customers.add(user("Demo Customer", "customer@queueflow.local", "+91 98000 00000", customerHash, Role.CUSTOMER,
+                null));
+        String[] names = { "Aarav Patel", "Ishita Gupta", "Kabir Khan", "Sara Thomas", "Vivaan Joshi", "Ananya Bose",
+                "Reyansh Malhotra", "Diya Menon", "Aditya Kulkarni", "Myra Chatterjee", "Krishna Reddy",
+                "Aisha Siddiqui",
                 "Arnav Desai", "Kiara Fernandes", "Dhruv Bhat", "Saanvi Jain", "Ayaan Mishra", "Pari Saxena",
-                "Rudra Pandey", "Anvi Kaur", "Shaurya Nanda", "Navya Hegde", "Vihaan Agarwal", "Tara Dutta"};
+                "Rudra Pandey", "Anvi Kaur", "Shaurya Nanda", "Navya Hegde", "Vihaan Agarwal", "Tara Dutta" };
         for (int i = 0; i < names.length; i++) {
             String email = names[i].toLowerCase().replace(' ', '.') + "@example.com";
             customers.add(user(names[i], email, "+91 98%03d %05d".formatted(100 + i, 10000 + i * 37), customerHash,
@@ -242,12 +249,16 @@ public class DemoDataSeeder implements ApplicationRunner {
         workflows.save(w);
     }
 
-    // ------------------------------------------------------------------------------------------ history
+    // ------------------------------------------------------------------------------------------
+    // history
 
-    /** Simulates completed visits over the past week by walking each workflow's dependency graph. */
+    /**
+     * Simulates completed visits over the past week by walking each workflow's
+     * dependency graph.
+     */
     private void seedHistory() {
         List<Workflow> all = workflows.findAll();
-        int[] weights = {30, 20, 12, 15, 6, 12, 5}; // matches creation order above
+        int[] weights = { 30, 20, 12, 15, 6, 12, 5 }; // matches creation order above
         Map<String, Integer> tokenSeq = new HashMap<>();
         int created = 0;
         for (int daysAgo = HISTORY_DAYS; daysAgo >= 1; daysAgo--) {
@@ -265,7 +276,8 @@ public class DemoDataSeeder implements ApplicationRunner {
 
     private Journey simulateJourney(Workflow w, LocalDateTime start, Map<String, Integer> tokenSeq) {
         Journey j = new Journey();
-        j.setReferenceNo("QF-" + start.toLocalDate().toString().substring(2).replace("-", "") + "-H%03d".formatted(++historySeq));
+        j.setReferenceNo("QF-" + start.toLocalDate().toString().substring(2).replace("-", "")
+                + "-H%03d".formatted(++historySeq));
         j.setCustomer(customers.get(random.nextInt(customers.size())));
         j.setWorkflow(w);
         j.setWorkflowName(w.getName());
@@ -299,9 +311,11 @@ public class DemoDataSeeder implements ApplicationRunner {
 
             LocalDateTime ready = s.getPrerequisites().stream().map(JourneyStage::getCompletedAt)
                     .filter(Objects::nonNull).max(Comparator.naturalOrder()).orElse(start);
-            if (done >= stopAfter || s.getPrerequisites().stream().anyMatch(x -> x.getStatus() != StageStatus.COMPLETED)) {
+            if (done >= stopAfter
+                    || s.getPrerequisites().stream().anyMatch(x -> x.getStatus() != StageStatus.COMPLETED)) {
                 s.setStatus(StageStatus.CANCELLED);
-                s.setStatusReason(finalStatus == JourneyStatus.EXPIRED ? "Not completed by end of day" : "Cancelled by customer");
+                s.setStatusReason(
+                        finalStatus == JourneyStatus.EXPIRED ? "Not completed by end of day" : "Cancelled by customer");
                 continue;
             }
             String code = s.getDepartment().getCode();
@@ -310,7 +324,8 @@ public class DemoDataSeeder implements ApplicationRunner {
             s.setTokenNumber("%s-%03d".formatted(code, seq));
             s.setQueuedAt(ready.plusMinutes(1 + random.nextInt(3)));
             int target = s.getService().getTargetWaitMinutes();
-            int wait = (int) Math.max(1, Math.round(target * (0.25 + random.nextDouble() * (j.getPriority() == Priority.NORMAL ? 1.05 : 0.4))));
+            int wait = (int) Math.max(1, Math
+                    .round(target * (0.25 + random.nextDouble() * (j.getPriority() == Priority.NORMAL ? 1.05 : 0.4))));
             s.setCalledAt(s.getQueuedAt().plusMinutes(wait));
             if (random.nextInt(100) < 3) {
                 s.setStatus(StageStatus.NO_SHOW);
@@ -318,7 +333,8 @@ public class DemoDataSeeder implements ApplicationRunner {
                 stopAfter = done;
                 continue;
             }
-            List<ServiceCounter> options = countersByDept.get(code).stream().filter(c -> c.canServe(s.getService())).toList();
+            List<ServiceCounter> options = countersByDept.get(code).stream().filter(c -> c.canServe(s.getService()))
+                    .toList();
             s.setCounter(options.get(random.nextInt(options.size())));
             List<User> staff = staffByDept.get(code);
             s.setServedBy(staff.get(random.nextInt(staff.size())));
@@ -336,28 +352,33 @@ public class DemoDataSeeder implements ApplicationRunner {
         } else {
             j.setStatus(finalStatus == JourneyStatus.COMPLETED ? JourneyStatus.EXPIRED : finalStatus);
             j.setCancelledAt(last.plusMinutes(5));
-            j.setCancelReason(j.getStatus() == JourneyStatus.EXPIRED ? "Not completed by end of day" : "Cancelled by customer");
+            j.setCancelReason(
+                    j.getStatus() == JourneyStatus.EXPIRED ? "Not completed by end of day" : "Cancelled by customer");
         }
         return j;
     }
 
-    /** Arrival profile with morning and early-afternoon peaks (minutes after 08:30). */
+    /**
+     * Arrival profile with morning and early-afternoon peaks (minutes after 08:30).
+     */
     private int weightedArrivalMinute() {
         double r = random.nextDouble();
         double hour = r < 0.45 ? 0.5 + random.nextGaussian() * 0.9 + 1.2
                 : r < 0.8 ? 4.5 + random.nextGaussian() * 0.9
-                : random.nextDouble() * 8;
+                        : random.nextDouble() * 8;
         return (int) Math.max(0, Math.min(8 * 60, hour * 60));
     }
 
     private <T> T pickWeighted(List<T> items, int[] weights) {
         int total = 0;
-        for (int i = 0; i < items.size(); i++) total += i < weights.length ? weights[i] : 5;
+        for (int i = 0; i < items.size(); i++)
+            total += i < weights.length ? weights[i] : 5;
         int r = random.nextInt(total);
         for (int i = 0; i < items.size(); i++) {
             r -= i < weights.length ? weights[i] : 5;
-            if (r < 0) return items.get(i);
+            if (r < 0)
+                return items.get(i);
         }
-        return items.getLast();
+        return items.get(items.size() - 1);
     }
 }
